@@ -1,0 +1,69 @@
+import { NextResponse } from "next/server";
+
+export async function POST(req: Request) {
+  try {
+    const { code, language } = await req.json();
+
+    if (!code) {
+      return NextResponse.json({ error: "Code is required" }, { status: 400 });
+    }
+
+    const GROQ_API_KEY = process.env.GROQ_API_KEY;
+    if (!GROQ_API_KEY || GROQ_API_KEY === "your_groq_api_key" || GROQ_API_KEY === "mock-groq-key") {
+      // Provide mock data so the UI can be previewed without an API key
+      return NextResponse.json({
+        timeComplexity: "O(n)",
+        spaceComplexity: "O(1)",
+        cyclomaticIndex: 2,
+        bottlenecks: ["Recursive call could cause stack overflow for large n.", "Consider an iterative approach."],
+        optimizedCode: `// Optimized iterative approach
+function calculateFactorial(n) {
+  if (n < 0) return undefined;
+  let result = 1;
+  for (let i = 2; i <= n; i++) {
+    result *= i;
+  }
+  return result;
+}`
+      });
+    }
+
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${GROQ_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "llama3-8b-8192", // Fast, standard Llama 3 model on Groq
+        messages: [
+          {
+            role: "system",
+            content:
+              "Act as a Senior Software Architect. When provided with a code snippet, return a JSON object with keys: timeComplexity, spaceComplexity, cyclomaticIndex, bottlenecks (array of strings), and optimizedCode. Do not provide conversational text, only the structured JSON.",
+          },
+          {
+            role: "user",
+            content: `Analyze the following ${language} code:\n\n${code}`,
+          },
+        ],
+        response_format: { type: "json_object" },
+      }),
+    });
+
+    if (!response.ok) {
+      const err = await response.text();
+      console.error("Groq API error:", err);
+      return NextResponse.json({ error: "Failed to fetch from Groq API" }, { status: 500 });
+    }
+
+    const data = await response.json();
+    const resultContent = data.choices[0].message.content;
+    const parsedResult = JSON.parse(resultContent);
+
+    return NextResponse.json(parsedResult);
+  } catch (error) {
+    console.error("API route error:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
