@@ -24,6 +24,7 @@ export default function Home() {
   const handleAnalyze = async () => {
     if (!code.trim()) return;
     setIsAnalyzing(true);
+    setMetrics(null); // Clear previous metrics when a new analysis starts
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",

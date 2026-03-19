@@ -9,13 +9,22 @@ export async function POST(req: Request) {
     }
 
     const GROQ_API_KEY = process.env.GROQ_API_KEY;
-    if (!GROQ_API_KEY || GROQ_API_KEY === "your_groq_api_key" || GROQ_API_KEY === "mock-groq-key") {
+    const isMockKey = !GROQ_API_KEY || GROQ_API_KEY === "your_groq_api_key" || GROQ_API_KEY === "mock-groq-key";
+
+    if (isMockKey) {
+      // If code doesn't look exactly like the default we provided, we shouldn't return a false mockup.
+      if (!code.includes("calculateFactorial(n)")) {
+        return NextResponse.json({ 
+          error: "To analyze your own code, please provide a real GROQ_API_KEY in the .env.local file. The current mock key only supports the default factorial example." 
+        }, { status: 400 });
+      }
+
       // Provide mock data so the UI can be previewed without an API key
       return NextResponse.json({
         timeComplexity: "O(n)",
-        spaceComplexity: "O(1)",
+        spaceComplexity: "O(n)",
         cyclomaticIndex: 2,
-        bottlenecks: ["Recursive call could cause stack overflow for large n.", "Consider an iterative approach."],
+        bottlenecks: ["Recursive call could cause stack overflow for large n O(n) space.", "Consider an iterative approach for O(1) space."],
         optimizedCode: `// Optimized iterative approach
 function calculateFactorial(n) {
   if (n < 0) return undefined;
@@ -35,7 +44,7 @@ function calculateFactorial(n) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "llama3-8b-8192", // Fast, standard Llama 3 model on Groq
+        model: "llama-3.3-70b-versatile", // Versatile, smart Llama 3.3 model on Groq
         messages: [
           {
             role: "system",
