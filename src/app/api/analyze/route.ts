@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
+  console.log("GROQ KEY:", process.env.GROQ_API_KEY);
   try {
     const { code, language } = await req.json();
 
@@ -14,8 +15,8 @@ export async function POST(req: Request) {
     if (isMockKey) {
       // If code doesn't look exactly like the default we provided, we shouldn't return a false mockup.
       if (!code.includes("calculateFactorial(n)")) {
-        return NextResponse.json({ 
-          error: "To analyze your own code, please provide a real GROQ_API_KEY in the .env.local file. The current mock key only supports the default factorial example." 
+        return NextResponse.json({
+          error: "To analyze your own code, please provide a real GROQ_API_KEY in the .env.local file. The current mock key only supports the default factorial example."
         }, { status: 400 });
       }
 
@@ -40,7 +41,7 @@ function calculateFactorial(n) {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${GROQ_API_KEY}`,
+        "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
